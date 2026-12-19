@@ -11,10 +11,10 @@
     body { font-family: 'Tajawal', sans-serif; }
   </style>
 </head>
-<body class="bg-gray-900 text-gray-100 flex flex-col h-screen">
+<body class="bg-gray-900 text-gray-100 flex flex-col min-h-screen md:h-screen">
 
   <!-- Top Navigation Bar -->
-  <header class="bg-gray-800 border-b border-gray-700 px-6 py-3 flex items-center justify-between">
+  <header class="bg-gray-800 border-b border-gray-700 px-4 md:px-6 py-3 flex items-center justify-between">
     <div class="flex items-center space-x-6 space-x-reverse">
       <div class="flex items-center space-x-2 space-x-reverse">
         <span class="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-gray-900 font-bold">H</span>
@@ -42,45 +42,79 @@
   </header>
 
   <!-- Main Container -->
-  <div class="flex flex-1 overflow-hidden">
+  <div class="flex flex-col md:flex-row flex-1 md:overflow-hidden">
     
     <!-- Sidebar: Invoice Upload Zone -->
-    <aside class="w-80 bg-gray-800 border-l border-gray-700 p-4 flex flex-col gap-4 overflow-y-auto">
+    <aside class="w-full md:w-80 bg-gray-800 md:border-l border-b md:border-b-0 border-gray-700 p-4 flex flex-col gap-4 md:overflow-y-auto">
       <h2 class="text-sm font-semibold text-gray-400 uppercase">رفع الفواتير</h2>
       
       <!-- Dropzone -->
-      <div class="border-2 border-dashed border-gray-600 hover:border-emerald-500 rounded-lg p-6 flex flex-col items-center justify-center text-center cursor-pointer transition">
+      <!-- Mobile Scan: يفتح الكاميرا الخلفية مباشرة على الجوال -->
+      <button id="scanBtn" type="button" class="w-full bg-emerald-500 hover:bg-emerald-400 text-gray-900 font-bold py-3 rounded-lg shadow flex items-center justify-center gap-2 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        مسح فاتورة بالكاميرا
+      </button>
+      <input type="file" class="hidden" id="cameraFile" accept="image/*" capture="environment" />
+
+      <div id="dropzone" class="border-2 border-dashed border-gray-600 hover:border-emerald-500 rounded-lg p-6 flex flex-col items-center justify-center text-center cursor-pointer transition">
         <svg class="w-10 h-10 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 0115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
-        <p class="text-sm font-medium">اسحب الفاتورة هنا</p>
+        <p class="text-sm font-medium">اسحب الفاتورة هنا أو اضغط للاختيار</p>
         <p class="text-xs text-gray-400 mt-1">PDF · JPG · PNG</p>
-        <input type="file" class="hidden" id="invoiceFile" />
+        <input type="file" class="hidden" id="invoiceFile" accept="image/*,application/pdf" />
       </div>
 
-      <button class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2 rounded-md shadow transition">
+      <!-- معاينة الملف المختار -->
+      <div id="preview" class="hidden bg-gray-900/50 rounded-lg p-2 border border-gray-700">
+        <img id="previewImg" class="hidden w-full max-h-56 object-contain rounded" alt="معاينة الفاتورة" />
+        <p id="previewName" class="text-xs text-gray-400 mt-1 truncate"></p>
+      </div>
+
+      <button id="processBtn" type="button" disabled class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium py-2 rounded-md shadow transition">
         معالجة الفاتورة
       </button>
+      <p id="statusMsg" class="text-xs text-gray-400 min-h-[1rem]"></p>
 
       <!-- Stats Summary -->
       <div class="grid grid-cols-2 gap-2 my-2 border-t border-b border-gray-700 py-3">
         <div class="bg-gray-900/50 p-3 rounded">
           <p class="text-xs text-gray-400">عدد الفواتير</p>
-          <p class="text-lg font-bold">13</p>
+          <p id="statCount" class="text-lg font-bold">13</p>
         </div>
         <div class="bg-gray-900/50 p-3 rounded">
           <p class="text-xs text-gray-400">الإجمالي (SAR)</p>
-          <p class="text-lg font-bold text-emerald-400">33,849</p>
+          <p id="statTotal" class="text-lg font-bold text-emerald-400">33,849</p>
         </div>
       </div>
     </aside>
 
     <!-- Main Content Canvas -->
-    <main class="flex-1 bg-gray-900 p-6 overflow-y-auto">
+    <main class="flex-1 bg-gray-900 p-4 md:p-6 md:overflow-y-auto">
       <div class="max-w-6xl mx-auto space-y-6">
         
         <!-- Welcome & Fast Action Banner -->
         <div class="bg-gradient-to-r from-gray-800 to-gray-800/60 p-6 rounded-xl border border-gray-700">
           <h2 class="text-2xl font-bold text-white mb-2">أهلاً بك في Hasib AI</h2>
           <p class="text-gray-400 text-sm">قم برفع أي فاتورة لاستخراج البيانات وإنشاء قيود اليومية تلقائياً.</p>
+        </div>
+
+        <!-- نتيجة المسح: البيانات المستخرجة + القيد المقترح -->
+        <div id="resultCard" class="hidden bg-gray-800 rounded-xl border border-emerald-700/50 overflow-hidden">
+          <div class="p-4 border-b border-gray-700 flex justify-between items-center">
+            <h3 class="font-bold text-emerald-400">نتيجة المسح (Extracted Data)</h3>
+            <span id="vatBadge" class="text-xs px-2 py-1 rounded-full border"></span>
+          </div>
+          <div class="p-4 grid grid-cols-2 md:grid-cols-3 gap-3 text-sm" id="fields"></div>
+          <div class="px-4 pb-2"><h4 class="text-sm font-semibold text-gray-300">القيد المقترح (Journal Entry)</h4></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-right text-sm">
+              <thead class="bg-gray-900/50 text-gray-400 text-xs"><tr><th class="p-3">الحساب</th><th class="p-3">مدين (Dr)</th><th class="p-3">دائن (Cr)</th></tr></thead>
+              <tbody id="jeBody" class="divide-y divide-gray-700"></tbody>
+            </table>
+          </div>
+          <div class="p-4 flex gap-2">
+            <button id="approveBtn" type="button" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-md">اعتماد وإضافة للسجل</button>
+            <button id="discardBtn" type="button" class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded-md">تجاهل</button>
+          </div>
         </div>
 
         <!-- History Table -->
@@ -90,7 +124,7 @@
             <span class="text-xs text-gray-400">آخر تحديث: اليوم</span>
           </div>
 
-          <table class="w-full text-right text-sm">
+          <div class="overflow-x-auto"><table class="w-full text-right text-sm">
             <thead class="bg-gray-900/50 text-gray-400 text-xs uppercase">
               <tr>
                 <th class="p-3">اسم الشركة / المورد</th>
@@ -99,7 +133,7 @@
                 <th class="p-3">الحالة</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-gray-700">
+            <tbody id="historyBody" class="divide-y divide-gray-700">
               <tr class="hover:bg-gray-750">
                 <td class="p-3 font-medium">شركة أمازون السعودية للتجارة</td>
                 <td class="p-3 font-semibold">23.00 SAR</td>
@@ -113,12 +147,13 @@
                 <td class="p-3"><span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-1 rounded-full text-xs">مكتمل والمعالجة ناجحة</span></td>
               </tr>
             </tbody>
-          </table>
+          </table></div>
         </div>
 
       </div>
     </main>
   </div>
 
+  <script src="/scan.js"></script>
 </body>
 </html>
